@@ -1,0 +1,58 @@
+bundle:
+  name: hk_wealth_lakehouse_dab
+
+variables:
+  catalog_name:
+    default: hk_wealth_prod
+  warehouse_id: 
+    description: "Serverless SQL Warehouse ID"
+    default: "539cb58d5795800e"
+
+resources:
+  pipelines:
+    hk_wealth_medallion_pipeline:
+      name: "[${bundle.target}] HK Wealth Medallion Lakeflow Pipeline"
+      catalog: ${var.catalog_name}
+      target: silver
+      serverless: true
+      libraries:
+        - notebook:
+            path: ./src/pipelines/wealth_medallion_dlt.py
+      configuration:
+        bundle.catalog: ${var.catalog_name}
+
+  jobs:
+    hk_wealth_daily_orchestration:
+      name: "[${bundle.target}] HK Wealth End-to-End Orchestration"
+      tasks:
+        - task_key: generate_landing_feeds
+          notebook_task:
+            notebook_path: ./scripts/generate_hk_wealth_data.py
+        - task_key: run_medallion_dlt
+          depends_on:
+            - task_key: generate_landing_feeds
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.hk_wealth_medallion_pipeline.id}
+        - task_key: apply_uc_governance
+          depends_on:
+            - task_key: run_medallion_dlt
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ./sql/unity_catalog_governance.sql
+
+  apps:
+    hk_wealth_advisor_app:
+      name: hk-wealth-advisor-app
+      description: "Institutional Wealth & HKMA Governance Explorer"
+      source_code_path: ./app
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    variables:
+      warehouse_id: "<YOUR_FREE_EDITION_SQL_WAREHOUSE_ID>"
+

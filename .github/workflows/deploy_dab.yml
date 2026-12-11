@@ -1,0 +1,29 @@
+name: Validate and Deploy Databricks Asset Bundle
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Validate Asset Bundle Schema & Config
+        run: databricks bundle validate --target dev
+
+      - name: Deploy Bundle to Workspace (on main merge)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: databricks bundle deploy --target dev
+
