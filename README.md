@@ -155,16 +155,34 @@ databricks bundle validate --target dev
 databricks bundle deploy --target dev
 ```
 
-### Step 4: Execute the End-to-End Orchestration Job & Launch the App
-Run the orchestrated workflow (`Generate Landing Feeds` $\rightarrow$ `Lakeflow Medallion Pipeline` $\rightarrow$ `Apply Unity Catalog PII Masking`):
+### Step 4: Execute the End-to-End Orchestration Job & Grant App Permissions
 
-```bash
-# Trigger the end-to-end daily orchestration workflow
-databricks bundle run hk_wealth_daily_orchestration --target dev
+1. Run the orchestrated workflow (`Generate Landing Feeds` -> `Lakeflow Medallion Pipeline` -> `Apply Unity Catalog PII Masking`):
 
-# Start the Streamlit Wealth & Compliance Portal app
-databricks bundle run hk_wealth_advisor_app --target dev
-```
+   ```bash
+   databricks bundle run hk_wealth_daily_orchestration --target dev
+   ```
+
+2. Grant Unity Catalog privileges to your Databricks App's Service Principal:
+   * In Databricks Workspace, go to **Compute** -> **Apps** -> click `hk-wealth-advisor-app`.
+   * Copy the Service Principal name (e.g., `app-xxxx hk-wealth-advisor-app`).
+   * Run the following SQL in the Databricks SQL Editor (replacing `<APP_SERVICE_PRINCIPAL>` with your copied principal):
+
+   ```sql
+   GRANT USE CATALOG ON CATALOG hk_wealth_prod TO `<APP_SERVICE_PRINCIPAL>`;
+   GRANT USE SCHEMA ON SCHEMA hk_wealth_prod.gold TO `<APP_SERVICE_PRINCIPAL>`;
+   GRANT USE SCHEMA ON SCHEMA hk_wealth_prod.silver TO `<APP_SERVICE_PRINCIPAL>`;
+   GRANT SELECT ON TABLE hk_wealth_prod.gold.kpi_wealth_summary TO `<APP_SERVICE_PRINCIPAL>`;
+   GRANT SELECT ON TABLE hk_wealth_prod.silver.dim_clients_scd2 TO `<APP_SERVICE_PRINCIPAL>`;
+   GRANT EXECUTE ON FUNCTION hk_wealth_prod.silver.mask_hkid TO `<APP_SERVICE_PRINCIPAL>`;
+   ```
+
+3. Start the Streamlit Wealth & Compliance Portal app:
+
+   ```bash
+   databricks bundle run hk_wealth_advisor_app --target dev
+   ```
+
 
 ### Step 5: Enable GitHub Actions CI/CD (Optional)
 Add two repository secrets in GitHub (**Settings** $\rightarrow$ **Secrets and variables** $\rightarrow$ **Actions**):
@@ -176,4 +194,12 @@ Every pull request will automatically run `databricks bundle validate`, and merg
 ---
 
 ## Screenshots & Proof of Execution
-*(Add screenshots from your Databricks Free Edition workspace once deployed)*
+
+### 1. Live Databricks App (Gold AUM Explorer & Dynamic HKID Masking)
+![Databricks App UI](docs/screenshots/databricks_app_ui.png)
+
+### 2. Lakeflow Declarative Pipeline (Medallion DAG & Data Quality Expectations)
+![Lakeflow DLT Metrics](docs/screenshots/dlt_pipeline_metrics.png)
+
+### 3. Unity Catalog End-to-End Lineage
+![Unity Catalog Lineage](docs/screenshots/uc_lineage.png)
