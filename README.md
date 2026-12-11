@@ -109,8 +109,19 @@ hk-wealth-lakehouse-dab/
 
 ### Prerequisites
 * A **Databricks Workspace** (tested on **Databricks Free Edition** with Serverless Compute & Unity Catalog enabled).
-* **Databricks CLI** (`v0.220+`) installed locally (`brew install databricks` on macOS or `winget install Databricks.DatabricksCLI` on Windows).
+* **Databricks CLI** (`v0.220+`) installed locally:
+  * **macOS (Homebrew):**
+    ```bash
+    brew tap databricks/tap
+    brew trust databricks/tap
+    brew install databricks
+    ```
+  * **Windows (winget):**
+    ```powershell
+    winget install Databricks.DatabricksCLI
+    ```
 * A **Serverless SQL Warehouse ID** from your workspace (**SQL Warehouses** $\rightarrow$ select default Serverless warehouse $\rightarrow$ copy the Warehouse ID).
+
 
 ### Step 1: Bootstrap Unity Catalog Schemas & Landing Volume
 In your Databricks Workspace (**Catalog Explorer**), create the catalog `hk_wealth_prod` (or use your workspace default catalog) along with four schemas and a managed landing volume:
