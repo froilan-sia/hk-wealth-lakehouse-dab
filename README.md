@@ -144,8 +144,12 @@ databricks configure
 # Enter your Personal Access Token: dapi...
 ```
 
-### Step 3: Validate & Deploy the Asset Bundle
-Update `warehouse_id` in `databricks.yml` with your Serverless SQL Warehouse ID, then validate and deploy the entire stack:
+### Step 3: Configure Warehouse ID, Validate & Deploy the Asset Bundle
+Update your **Serverless SQL Warehouse ID** in two places before deploying:
+1. databricks.yml (variables.warehouse_id.default)
+2. app/app.yml (env → DATABRICKS_WAREHOUSE_ID)
+   
+Then validate and deploy the entire stack:
 
 ```bash
 # 1. Validate bundle YAML syntax and resource definitions
